@@ -47,20 +47,33 @@ export DOCKER_BUILDKIT=1
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLING_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 A5=0
-while [[ $# -gt 0 && "${1}" == -* ]]; do
+TARGET=""
+# Scan every argument instead of stopping at the first non-flag token, so
+# `--a5` is recognized regardless of whether it comes before or after the
+# positional target (e.g. both `--a5 pypto` and `pypto --a5` work). At most
+# one positional target is accepted; a second one is a usage error.
+while [[ $# -gt 0 ]]; do
   case "${1}" in
     --a5) A5=1; shift ;;
     -h|--help)
       echo "Usage: $0 [--a5] [pypto|simpler|pto-kernels|all]"
       exit 0
       ;;
-    *)
+    -*)
       echo "Usage: $0 [--a5] [pypto|simpler|pto-kernels|all]" >&2
       exit 2
       ;;
+    *)
+      if [[ -n "${TARGET}" ]]; then
+        echo "Usage: $0 [--a5] [pypto|simpler|pto-kernels|all]" >&2
+        exit 2
+      fi
+      TARGET="${1}"
+      shift
+      ;;
   esac
 done
-TARGET="${1:-all}"
+TARGET="${TARGET:-all}"
 
 # A5 defaults — env overrides still win (:= only assigns when unset/empty).
 if [[ "${A5}" -eq 1 ]]; then
