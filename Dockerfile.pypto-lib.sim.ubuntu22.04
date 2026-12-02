@@ -12,7 +12,7 @@
 #
 # BUILD (custom pypto-lib commit):
 #   docker build \
-#     --build-arg PYPTO_LIB_COMMIT=bd4aeb5d8640eb961ec8f32a85a1c6e7ea1333f5 \
+#     --build-arg PYPTO_LIB_COMMIT=c795bd7c3730eb0c877ae9dc9ede4aa2ef0163f4 \
 #     -t pypto-lib-hw-native-sys:sim \
 #     -f Dockerfile.pypto-lib.sim.ubuntu22.04 .
 #
@@ -52,7 +52,7 @@ ARG BASE_IMAGE=pypto3-hw-native-sys:sim
 FROM ${BASE_IMAGE}
 
 ARG INSTALL_PREFIX=/opt
-ARG PYPTO_LIB_COMMIT=bd4aeb5d8640eb961ec8f32a85a1c6e7ea1333f5
+ARG PYPTO_LIB_COMMIT=c795bd7c3730eb0c877ae9dc9ede4aa2ef0163f4
 
 ENV PYPTO_LIB_DIR=${INSTALL_PREFIX}/pypto-lib
 
