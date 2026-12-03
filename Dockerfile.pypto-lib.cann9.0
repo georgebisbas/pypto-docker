@@ -2,17 +2,40 @@
 #
 # Purpose:
 #   Run pypto-lib examples and model scripts on onboard NPUs.
-#   Extends the pypto CANN toolchain image with a baked pypto-lib checkout.
+#   Extends the pypto CANN toolchain image with a baked pypto-lib checkout
+#   and the pypto-lib-specific Python deps its CI installs on top of the
+#   pypto toolchain (safetensors, transformers, pre-commit hook envs).
+#
+# Alignment with pypto-lib repo (docs/get-started/installation.md + .github/):
+#   - CANN 9.0.0            (installation.md: "device runs ... use CANN 9.0.0")
+#   - pypto / simpler / pto-isa / ptoas / torch
+#                            all pinned by the base image to CI defaults
+#                            (pypto 4cfbeb15, torch 2.10.0, ptoas v0.79,
+#                             pto-isa auto-derived from runtime/pto_isa.pin).
+#   - pypto-lib             pinned to upstream main (ci.yml follows origin HEAD).
+#   - Python deps           pypto-lib CI unit-tests installs `safetensors`;
+#                            model scripts (qwen3_14b, deepseek_v4_*) import
+#                            `transformers`. Both are added here on top of the
+#                            base image.
+#   - pre-commit            .pre-commit-config.yaml pins ruff v0.14.8, which
+#                            the base image already carries; this image warms
+#                            the hook envs so `pre-commit run` works offline.
 #
 # Prerequisite base image (build once):
 #   docker build -t pypto3-hw-native-sys:cann9 - < Dockerfile.hw-native-sys.cann9.0
 #
-# BUILD (defaults — pinned pypto-lib 513fc063):
+# BUILD (defaults — pinned pypto-lib 72ed6ac2):
 #   docker build -t pypto-lib-hw-native-sys:cann9 - < Dockerfile.pypto-lib.cann9.0
 #
 # BUILD (custom pypto-lib commit):
 #   docker build \
-#     --build-arg PYPTO_LIB_COMMIT=c795bd7c3730eb0c877ae9dc9ede4aa2ef0163f4 \
+#     --build-arg PYPTO_LIB_COMMIT=72ed6ac27e92360a84a2da212dfa14a3a979d148 \
+#     -t pypto-lib-hw-native-sys:cann9 \
+#     - < Dockerfile.pypto-lib.cann9.0
+#
+# BUILD (follow main — no pin):
+#   docker build \
+#     --build-arg PYPTO_LIB_COMMIT=main \
 #     -t pypto-lib-hw-native-sys:cann9 \
 #     - < Dockerfile.pypto-lib.cann9.0
 #
@@ -36,9 +59,11 @@
 # QUICK CHECKS INSIDE CONTAINER:
 #   cd /opt/pypto-lib
 #   npu-smi info
+#   python -c "import pypto, torch, safetensors, transformers; print('deps ok')"
 #   python examples/beginner/hello_world.py -p a2a3 -d 0
 #   python examples/advanced/allreduce.py -p a2a3 -d 0,1
 #   pytest tests -v                     # pypto-lib CI unit-tests job
+#   pre-commit run --all-files          # pypto-lib CI pre-commit job
 #
 # HCCL collectives (multi-card examples):
 #   export LD_PRELOAD=${CANN_HOME}/arch-linux/lib64/libhccl.so
@@ -51,7 +76,7 @@ ARG BASE_IMAGE=pypto3-hw-native-sys:cann9
 FROM ${BASE_IMAGE}
 
 ARG INSTALL_PREFIX=/opt
-ARG PYPTO_LIB_COMMIT=c795bd7c3730eb0c877ae9dc9ede4aa2ef0163f4
+ARG PYPTO_LIB_COMMIT=72ed6ac27e92360a84a2da212dfa14a3a979d148
 
 ENV PYPTO_LIB_DIR=${INSTALL_PREFIX}/pypto-lib
 
@@ -64,7 +89,35 @@ RUN git clone --filter=blob:none https://github.com/hw-native-sys/pypto-lib.git 
     fi && \
     git -C "${PYPTO_LIB_DIR}" rev-parse --short HEAD
 
+# pypto-lib-specific Python deps on top of the pypto base image:
+#   - safetensors: imported by model scripts; pypto-lib CI unit-tests job
+#     installs it explicitly (.github/workflows/ci.yml: `pip install pytest
+#     numpy safetensors`).
+#   - transformers: imported by models/qwen3_14b, models/deepseek_v4_*, and
+#     the serving test harness.
+# torch is NOT installed here — the base image already pins torch==2.10.0
+# (CPU wheel), matching pypto-lib CI's device jobs (torch-version: 'torch==2.10.0').
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install "safetensors" "transformers"
+
+# Pre-warm pre-commit hook environments so `pre-commit run --all-files` works
+# offline and without a first-run download inside the container. Needs the
+# cloned .git to exist — it does, from the clone step above.
+# `--config /dev/stdin` is not an option here because install-hooks reads the
+# repo-committed config; it uses ruff v0.14.8 (which the base image already
+# has installed globally) and three `language: python` local hooks whose
+# virtualenvs this step creates.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    cd "${PYPTO_LIB_DIR}" && \
+    git config --global --add safe.directory "${PYPTO_LIB_DIR}" && \
+    pre-commit install-hooks
+
 WORKDIR ${PYPTO_LIB_DIR}
-ENV PYTHONPATH=${PYPTO_LIB_DIR}
+
+# Prepend pypto-lib to PYTHONPATH — do NOT overwrite. The base image sets a
+# carefully-ordered PYTHONPATH (purelib symlink first, then pypto/runtime/python,
+# then CANN paths); overwriting it would hide `import pypto` behind the CANN
+# ENTRYPOINT re-prepend and break the runtime scripts the base publishes.
+ENV PYTHONPATH=${PYPTO_LIB_DIR}:${PYTHONPATH}
 
 CMD ["bash"]
