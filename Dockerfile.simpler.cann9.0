@@ -8,7 +8,7 @@
 # All paths are driven by build args:
 #   CANN_VERSION    (default: 9.0.0)  — selects base image tag and all cann-* paths
 #   INSTALL_PREFIX  (default: /opt)   — root for simpler and pto-isa installs
-#   SIMPLER_COMMIT  (default: 1654604c26cdd00b0f363c41f3dd46da857dd6d2) — simpler commit to build from; changing it busts cache
+#   SIMPLER_COMMIT  (default: f7d6a6d81bec7a12373fa1ee3f8ec01941612399) — simpler commit to build from; changing it busts cache
 #   PTO_ISA_COMMIT  (default: 01439aa71c1affc1751d60efa55324978bcfc533) — pto-isa commit from simpler's pto_isa.pin at the pinned simpler commit
 #
 # REQUIREMENTS:
@@ -39,7 +39,7 @@
 #   Run A5 tests with --platform a5; this image does NOT build a2a3.
 #
 # BUILD (pinned simpler + pinned pto-isa):
-#   docker build --build-arg SIMPLER_COMMIT=1654604c26cdd00b0f363c41f3dd46da857dd6d2 --build-arg PTO_ISA_COMMIT=01439aa71c1affc1751d60efa55324978bcfc533 -t simpler-cann9 - < Dockerfile.simpler.cann9.0
+#   docker build --build-arg SIMPLER_COMMIT=f7d6a6d81bec7a12373fa1ee3f8ec01941612399 --build-arg PTO_ISA_COMMIT=01439aa71c1affc1751d60efa55324978bcfc533 -t simpler-cann9 - < Dockerfile.simpler.cann9.0
 #
 #
 # OPTIONAL EXTRA MOUNTS (add only if the path exists on the host — docker
@@ -132,7 +132,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 ENV CC=gcc-15 \
     CXX=g++-15
 
-ARG SIMPLER_COMMIT=1654604c26cdd00b0f363c41f3dd46da857dd6d2
+ARG SIMPLER_COMMIT=f7d6a6d81bec7a12373fa1ee3f8ec01941612399
 
 # Clone simpler at a pinned commit (blobless clone supports arbitrary SHAs).
 RUN git clone --filter=blob:none https://github.com/hw-native-sys/simpler.git "${SIMPLER_DIR}" && \

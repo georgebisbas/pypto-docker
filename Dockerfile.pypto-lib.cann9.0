@@ -10,7 +10,7 @@
 #   - CANN 9.0.0            (installation.md: "device runs ... use CANN 9.0.0")
 #   - pypto / simpler / pto-isa / ptoas / torch
 #                            all pinned by the base image to CI defaults
-#                            (pypto 4cfbeb15, torch 2.10.0, ptoas v0.79,
+#                            (pypto 91216cdb, torch 2.10.0, ptoas v0.79,
 #                             pto-isa auto-derived from runtime/pto_isa.pin).
 #   - pypto-lib             pinned to upstream main (ci.yml follows origin HEAD).
 #   - Python deps           pypto-lib CI unit-tests installs `safetensors`;
@@ -24,12 +24,12 @@
 # Prerequisite base image (build once):
 #   docker build -t pypto3-hw-native-sys:cann9 - < Dockerfile.hw-native-sys.cann9.0
 #
-# BUILD (defaults — pinned pypto-lib 72ed6ac2):
+# BUILD (defaults — pinned pypto-lib 7c6e6878):
 #   docker build -t pypto-lib-hw-native-sys:cann9 - < Dockerfile.pypto-lib.cann9.0
 #
 # BUILD (custom pypto-lib commit):
 #   docker build \
-#     --build-arg PYPTO_LIB_COMMIT=72ed6ac27e92360a84a2da212dfa14a3a979d148 \
+#     --build-arg PYPTO_LIB_COMMIT=7c6e687873ef9b5a3909d1611d7b19ff2b1936e9 \
 #     -t pypto-lib-hw-native-sys:cann9 \
 #     - < Dockerfile.pypto-lib.cann9.0
 #
@@ -76,7 +76,7 @@ ARG BASE_IMAGE=pypto3-hw-native-sys:cann9
 FROM ${BASE_IMAGE}
 
 ARG INSTALL_PREFIX=/opt
-ARG PYPTO_LIB_COMMIT=72ed6ac27e92360a84a2da212dfa14a3a979d148
+ARG PYPTO_LIB_COMMIT=7c6e687873ef9b5a3909d1611d7b19ff2b1936e9
 
 ENV PYPTO_LIB_DIR=${INSTALL_PREFIX}/pypto-lib
 
