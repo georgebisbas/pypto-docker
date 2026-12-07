@@ -1,5 +1,13 @@
 # pypto-docker
 
+> [!IMPORTANT]
+> **This repository has moved to [huawei-csl/pypto-docker](https://github.com/huawei-csl/pypto-docker)** and is now archived (read-only).
+> All history, branches and tags were copied over. Please open issues and PRs there, and update your remotes:
+>
+> ```bash
+> git remote set-url origin https://github.com/huawei-csl/pypto-docker.git
+> ```
+
 Dockerfiles, image build scripts, and runtime guidance for the PyPTO / simpler /
 pypto-lib / pytorch-hccl-tests stack on Ascend 910B (CANN images) and x86_64 simulation.
 
